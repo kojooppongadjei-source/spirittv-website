@@ -159,6 +159,9 @@ function startStream(){
   if(Hls.isSupported()){
     hls = new Hls({
       liveDurationInfinity: true,
+      manifestLoadingMaxRetry: 6,
+      levelLoadingMaxRetry: 6,
+      fragLoadingMaxRetry: 6,
     });
     hls.loadSource(STREAM);
     hls.attachMedia(video);
@@ -166,8 +169,17 @@ function startStream(){
       hideLoading();
       video.play().catch(function(){});
     });
+    var mediaRecoveries = 0;
     hls.on(Hls.Events.ERROR, function(event, data){
-      if(data.fatal){ showError(); }
+      if(!data.fatal) return;
+      console.warn('Spirit TV player error:', data.type, data.details);
+      if(data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 3){
+        mediaRecoveries++;
+        if(mediaRecoveries === 2){ hls.swapAudioCodec(); }
+        hls.recoverMediaError();
+      } else {
+        showError();
+      }
     });
   } else if(video.canPlayType('application/vnd.apple.mpegurl')){
     video.src = STREAM;

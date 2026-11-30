@@ -71,7 +71,15 @@
       hls.loadSource(STREAM);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, function(){ video.play().catch(function(){}); });
-      hls.on(Hls.Events.ERROR, function(e, data){ if(data.fatal){ retry(); } });
+      var mediaRecoveries = 0;
+      hls.on(Hls.Events.ERROR, function(e, data){
+        if(!data.fatal) return;
+        if(data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 3){
+          mediaRecoveries++;
+          if(mediaRecoveries === 2){ hls.swapAudioCodec(); }
+          hls.recoverMediaError();
+        } else { retry(); }
+      });
     } else if(video.canPlayType('application/vnd.apple.mpegurl')){
       video.src = STREAM;
       video.load();
