@@ -143,16 +143,18 @@
 </footer>
 
 <script>
-var STREAM = 'https://stream-server9-jupiter.muxlive.com/hls/spirittv/index.m3u8';
+var STREAM = 'https://stream.sunnygh.com/live/spirittv/index.m3u8';
 var video = document.getElementById('spirit-tv-player');
 var hls;
 
 function showLoading(){ document.getElementById('player-loading').style.display='flex'; document.getElementById('stream-error').classList.remove('show'); }
 function hideLoading(){ document.getElementById('player-loading').style.display='none'; }
-function showError(){ hideLoading(); document.getElementById('stream-error').classList.add('show'); }
+var retryTimer;
+function showError(){ hideLoading(); document.getElementById('stream-error').classList.add('show'); clearTimeout(retryTimer); retryTimer = setTimeout(startStream, 15000); }
 
 function startStream(){
   showLoading();
+  clearTimeout(retryTimer);
   if(hls){ hls.destroy(); }
   if(Hls.isSupported()){
     hls = new Hls({

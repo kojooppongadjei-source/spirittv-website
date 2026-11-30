@@ -59,18 +59,29 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.4.12/hls.min.js"></script>
 <script>
 (function(){
-  var STREAM = 'https://stream-server9-jupiter.muxlive.com/hls/spirittv/index.m3u8';
+  var STREAM = 'https://stream.sunnygh.com/live/spirittv/index.m3u8';
   var video = document.getElementById('spirit-tv-hero-player');
   if(!video) return;
-  if(Hls.isSupported()){
-    var hls = new Hls();
-    hls.loadSource(STREAM);
-    hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED, function(){ video.play().catch(function(){}); });
-  } else if(video.canPlayType('application/vnd.apple.mpegurl')){
-    video.src = STREAM;
-    video.addEventListener('loadedmetadata', function(){ video.play().catch(function(){}); });
+  var hls, retryTimer;
+  function retry(){ clearTimeout(retryTimer); retryTimer = setTimeout(start, 15000); }
+  function start(){
+    if(Hls.isSupported()){
+      if(hls){ hls.destroy(); }
+      hls = new Hls();
+      hls.loadSource(STREAM);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, function(){ video.play().catch(function(){}); });
+      hls.on(Hls.Events.ERROR, function(e, data){ if(data.fatal){ retry(); } });
+    } else if(video.canPlayType('application/vnd.apple.mpegurl')){
+      video.src = STREAM;
+      video.load();
+    }
   }
+  if(!Hls.isSupported() && video.canPlayType('application/vnd.apple.mpegurl')){
+    video.addEventListener('loadedmetadata', function(){ video.play().catch(function(){}); });
+    video.addEventListener('error', retry);
+  }
+  start();
 })();
 </script>
 
