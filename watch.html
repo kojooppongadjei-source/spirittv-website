@@ -60,7 +60,7 @@
 
 <div class="wrap">
   <div class="player-wrap" id="player-wrap">
-    <video id="spirit-tv-player" playsinline controls></video>
+    <video id="spirit-tv-player" playsinline></video>
 
     <div class="player-loading" id="player-loading">
       <div class="spinner"></div>
@@ -204,6 +204,8 @@ function setVol(v){ video.volume = v/100; }
 function toggleFullscreen(){
   var wrap = document.getElementById('player-wrap');
   if(wrap.requestFullscreen){ wrap.requestFullscreen(); }
+  else if(wrap.webkitRequestFullscreen){ wrap.webkitRequestFullscreen(); }
+  else if(video.webkitEnterFullscreen){ video.webkitEnterFullscreen(); }
 }
 
 video.addEventListener('play', function(){ updatePlayBtn(true); });
