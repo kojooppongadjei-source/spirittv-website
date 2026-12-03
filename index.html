@@ -59,7 +59,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.4.12/hls.min.js"></script>
 <script>
 (function(){
-  var STREAM = 'https://stream.sunnygh.com/live/spirittv/index.m3u8';
+  var STREAMS = ['https://stream.sunnygh.com/tv/spirittv/master.m3u8', 'https://stream.sunnygh.com/live/spirittv/index.m3u8'], si = 0, failsInRow = 0;
   var video = document.getElementById('spirit-tv-hero-player');
   if(!video) return;
   var hls, retryTimer;
@@ -68,9 +68,9 @@
     if(Hls.isSupported()){
       if(hls){ hls.destroy(); }
       hls = new Hls({ liveSyncDurationCount: 4, liveMaxLatencyDurationCount: 10, maxBufferLength: 30 });
-      hls.loadSource(STREAM);
+      hls.loadSource(STREAMS[si]);
       hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, function(){ video.play().catch(function(){}); });
+      hls.on(Hls.Events.MANIFEST_PARSED, function(){ failsInRow = 0; video.play().catch(function(){}); });
       var mediaRecoveries = 0;
       hls.on(Hls.Events.ERROR, function(e, data){
         if(!data.fatal) return;
@@ -78,10 +78,12 @@
           mediaRecoveries++;
           if(mediaRecoveries === 2){ hls.swapAudioCodec(); }
           hls.recoverMediaError();
-        } else { retry(); }
+        } else if(data.type === Hls.ErrorTypes.NETWORK_ERROR && failsInRow < STREAMS.length - 1){
+          failsInRow++; si = (si + 1) % STREAMS.length; start();
+        } else { failsInRow = 0; si = 0; retry(); }
       });
     } else if(video.canPlayType('application/vnd.apple.mpegurl')){
-      video.src = STREAM;
+      video.src = STREAMS[si];
       video.load();
     }
   }
